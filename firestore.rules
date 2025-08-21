@@ -1,0 +1,63 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Users collection - unified for students, teachers, and admins
+    match /users/{userId} {
+      // Allow creation for registration
+      allow create: if true;
+      
+      // Allow read/write for authenticated users accessing their own data
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      
+      // Allow admins to read/write all user data
+      allow read, write: if request.auth != null && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      
+      // Allow teachers to read student data for supervision
+      allow read: if request.auth != null && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'teacher';
+    }
+    
+    // Projects collection
+    match /projects/{projectId} {
+      // Allow creation for authenticated users
+      allow create: if request.auth != null;
+      
+      // Allow read for all authenticated users
+      allow read: if request.auth != null;
+      
+      // Allow write for project members, supervisors, and admins
+      allow write: if request.auth != null && (
+        request.auth.uid in resource.data.memberIds ||
+        request.auth.uid == resource.data.supervisorId ||
+        request.auth.uid == resource.data.coSupervisorId ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+    
+    // Activities collection
+    match /activities/{activityId} {
+      // Allow read/write for authenticated users
+      allow read, write: if request.auth != null;
+    }
+    
+    // Invitations collection
+    match /invitations/{invitationId} {
+      // Allow read/write for authenticated users
+      allow read, write: if request.auth != null;
+    }
+    
+    // File submissions collection
+    match /fileSubmissions/{submissionId} {
+      // Allow read/write for authenticated users
+      allow read, write: if request.auth != null;
+    }
+    
+    // Temporary open access for development (remove in production)
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}

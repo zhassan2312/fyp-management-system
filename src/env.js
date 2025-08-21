@@ -7,16 +7,30 @@ export const env = createEnv({
    * isn't built with invalid env vars.
    */
   server: {
-    AUTH_SECRET:
-      process.env.NODE_ENV === "production"
-        ? z.string()
-        : z.string().optional(),
-    AUTH_DISCORD_ID: z.string(),
-    AUTH_DISCORD_SECRET: z.string(),
-    DATABASE_URL: z.string().url(),
-    NODE_ENV: z
-      .enum(["development", "test", "production"])
-      .default("development"),
+    JWT_SECRET: z.string(),
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    PORT: z.string().optional(),
+
+    // Firebase
+    FIREBASE_API_KEY: z.string(),
+    FIREBASE_AUTH_DOMAIN: z.string(),
+    FIREBASE_PROJECT_ID: z.string(),
+    FIREBASE_STORAGE_BUCKET: z.string(),
+    FIREBASE_MESSAGING_SENDER_ID: z.string(),
+    FIREBASE_APP_ID: z.string(),
+
+    // Email/SMTP
+    EMAIL_SERVICE: z.string(),
+    EMAIL_USER: z.string(),
+    EMAIL_PASS: z.string(),
+    SMTP_URI: z.string(),
+
+    // CORS/Frontend
+    CORS_ORIGINS: z.string(),
+    FRONTEND_URL: z.string(),
+
+    // Google Service Key
+    GOOGLE_SERVICE_KEY: z.string(),
   },
 
   /**
@@ -33,11 +47,30 @@ export const env = createEnv({
    * middlewares) or client-side so we need to destruct manually.
    */
   runtimeEnv: {
-    AUTH_SECRET: process.env.AUTH_SECRET,
-    AUTH_DISCORD_ID: process.env.AUTH_DISCORD_ID,
-    AUTH_DISCORD_SECRET: process.env.AUTH_DISCORD_SECRET,
-    DATABASE_URL: process.env.DATABASE_URL,
+    JWT_SECRET: process.env.JWT_SECRET,
     NODE_ENV: process.env.NODE_ENV,
+    PORT: process.env.PORT,
+
+    // Firebase
+    FIREBASE_API_KEY: process.env.FIREBASE_API_KEY,
+    FIREBASE_AUTH_DOMAIN: process.env.FIREBASE_AUTH_DOMAIN,
+    FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_ID,
+    FIREBASE_STORAGE_BUCKET: process.env.FIREBASE_STORAGE_BUCKET,
+    FIREBASE_MESSAGING_SENDER_ID: process.env.FIREBASE_MESSAGING_SENDER_ID,
+    FIREBASE_APP_ID: process.env.FIREBASE_APP_ID,
+
+    // Email/SMTP
+    EMAIL_SERVICE: process.env.EMAIL_SERVICE,
+    EMAIL_USER: process.env.EMAIL_USER,
+    EMAIL_PASS: process.env.EMAIL_PASS,
+    SMTP_URI: process.env.SMTP_URI,
+
+    // CORS/Frontend
+    CORS_ORIGINS: process.env.CORS_ORIGINS,
+    FRONTEND_URL: process.env.FRONTEND_URL,
+
+    // Google Service Key
+    GOOGLE_SERVICE_KEY: process.env.GOOGLE_SERVICE_KEY,
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially
