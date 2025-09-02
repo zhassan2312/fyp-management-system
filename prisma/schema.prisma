@@ -7,38 +7,217 @@ generator client {
 
 datasource db {
     provider = "postgresql"
-    // NOTE: When using mysql or sqlserver, uncomment the @db.Text annotations in model Account below
-    // Further reading:
-    // https://next-auth.js.org/adapters/prisma#create-the-prisma-schema
-    // https://www.prisma.io/docs/reference/api-reference/prisma-schema-reference#string
     url      = env("DATABASE_URL")
 }
 
-model Post {
-    id        Int      @id @default(autoincrement())
-    name      String
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
-
-    createdBy   User   @relation(fields: [createdById], references: [id])
-    createdById String
-
-    @@index([name])
+// Enums
+enum Role {
+    STUDENT
+    TEACHER
+    ADMIN
 }
 
-// Necessary for Next auth
+enum ProjectStatus {
+    PENDING_SUPERVISOR_APPROVAL
+    PENDING_ADMIN_APPROVAL
+    APPROVED
+    IN_PROGRESS
+    COMPLETED
+    ARCHIVED
+    REJECTED
+}
+
+enum InviteRole {
+    MEMBER
+    SUPERVISOR
+    CO_SUPERVISOR
+}
+
+enum InviteStatus {
+    PENDING
+    ACCEPTED
+    REJECTED
+}
+
+enum ActivityStatus {
+    PENDING
+    IN_PROGRESS
+    COMPLETED
+    BLOCKED
+}
+
+// Main Models
+model User {
+    id                     String        @id @default(cuid())
+    email                  String        @unique
+    password               String?
+    role                   Role          @default(STUDENT)
+    isSuperAdmin           Boolean       @default(false)
+    isActive               Boolean       @default(false)
+    emailVerified          DateTime?
+    
+    // Relations
+    profile                Profile?
+    accounts               Account[]
+    sessions               Session[]
+    
+    // Project relations
+    createdProjects        Project[]     @relation("ProjectCreator")
+    memberOf               Project[]     @relation("ProjectMembers")
+    supervisedProjects     Project[]     @relation("Supervisor")
+    coSupervisedProjects   Project[]     @relation("CoSupervisor")
+    
+    // Invitation relations
+    sentInvites            TeamInvite[]  @relation("InviteSender")
+    receivedInvites        TeamInvite[]  @relation("InviteReceiver")
+    
+    // Activity relations
+    createdActivities      Activity[]    @relation("ActivityCreator")
+    comments               Comment[]
+    notifications          Notification[]
+    
+    createdAt              DateTime      @default(now())
+    updatedAt              DateTime      @updatedAt
+}
+
+model Profile {
+    id          String  @id @default(cuid())
+    userId      String  @unique
+    user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+    regNumber   String? @unique
+    firstName   String
+    lastName    String
+    avatar      String?
+    department  String?
+    phone       String?
+    address     String?
+    
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+}
+
+model Project {
+    id                   String        @id @default(cuid())
+    title                String
+    description          String        @db.Text
+    image                String?
+    sdgNumber            Int?
+    kpis                 String?       @db.Text
+    deliverables         String?       @db.Text
+    status               ProjectStatus @default(PENDING_SUPERVISOR_APPROVAL)
+    
+    // Creator and supervisor relations
+    creatorId            String
+    creator              User          @relation("ProjectCreator", fields: [creatorId], references: [id])
+    supervisorId         String?
+    supervisor           User?         @relation("Supervisor", fields: [supervisorId], references: [id])
+    coSupervisorId       String?
+    coSupervisor         User?         @relation("CoSupervisor", fields: [coSupervisorId], references: [id])
+    
+    // Many-to-many relation for project members
+    members              User[]        @relation("ProjectMembers")
+    
+    // Child relations
+    activities           Activity[]
+    invites              TeamInvite[]
+    
+    // Grading fields
+    titleDefenseGrade    Int?
+    midDefenseGrade      Int?
+    finalDefenseGrade    Int?
+    practicalGrade       Int?
+    
+    createdAt            DateTime      @default(now())
+    updatedAt            DateTime      @updatedAt
+    
+    @@index([status])
+    @@index([creatorId])
+    @@index([supervisorId])
+}
+
+model TeamInvite {
+    id         String      @id @default(cuid())
+    projectId  String
+    project    Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+    senderId   String
+    sender     User        @relation("InviteSender", fields: [senderId], references: [id])
+    receiverId String
+    receiver   User        @relation("InviteReceiver", fields: [receiverId], references: [id])
+    role       InviteRole
+    status     InviteStatus @default(PENDING)
+    message    String?
+    
+    createdAt  DateTime    @default(now())
+    updatedAt  DateTime    @updatedAt
+    
+    @@unique([projectId, receiverId, role])
+    @@index([receiverId, status])
+}
+
+model Activity {
+    id          String         @id @default(cuid())
+    projectId   String
+    project     Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+    title       String
+    description String         @db.Text
+    status      ActivityStatus @default(PENDING)
+    creatorId   String
+    creator     User           @relation("ActivityCreator", fields: [creatorId], references: [id])
+    deadline    DateTime?
+    attachments String[]       // URLs to stored files
+    
+    // Child relations
+    comments    Comment[]
+    
+    createdAt   DateTime       @default(now())
+    updatedAt   DateTime       @updatedAt
+    
+    @@index([projectId])
+    @@index([status])
+}
+
+model Comment {
+    id         String   @id @default(cuid())
+    content    String   @db.Text
+    activityId String
+    activity   Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+    authorId   String
+    author     User     @relation(fields: [authorId], references: [id])
+    
+    createdAt  DateTime @default(now())
+    updatedAt  DateTime @updatedAt
+    
+    @@index([activityId])
+}
+
+model Notification {
+    id        String   @id @default(cuid())
+    userId    String
+    user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+    title     String
+    message   String   @db.Text
+    type      String   // e.g., 'INVITE', 'PROJECT_UPDATE', 'COMMENT', 'GRADE_ASSIGNED'
+    link      String?  // e.g., '/projects/abc123'
+    isRead    Boolean  @default(false)
+    
+    createdAt DateTime @default(now())
+    
+    @@index([userId, isRead])
+}
+
+// Next-Auth Required Models
 model Account {
     id                       String  @id @default(cuid())
     userId                   String
     type                     String
     provider                 String
     providerAccountId        String
-    refresh_token            String? // @db.Text
-    access_token             String? // @db.Text
+    refresh_token            String? @db.Text
+    access_token             String? @db.Text
     expires_at               Int?
     token_type               String?
     scope                    String?
-    id_token                 String? // @db.Text
+    id_token                 String? @db.Text
     session_state            String?
     user                     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
     refresh_token_expires_in Int?
@@ -52,17 +231,6 @@ model Session {
     userId       String
     expires      DateTime
     user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-}
-
-model User {
-    id            String    @id @default(cuid())
-    name          String?
-    email         String?   @unique
-    emailVerified DateTime?
-    image         String?
-    accounts      Account[]
-    sessions      Session[]
-    posts         Post[]
 }
 
 model VerificationToken {
