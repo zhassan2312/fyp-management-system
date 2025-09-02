@@ -4,6 +4,7 @@ import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { createNotification } from "./notifications";
 
 export async function getStudentProject() {
   const session = await auth();
@@ -84,6 +85,22 @@ export async function createProject(formData: FormData) {
     throw new Error("Unauthorized");
   }
 
+  // Debug: Log the session user ID
+  console.log("Session user ID:", session.user.id);
+  console.log("Session user email:", session.user.email);
+
+  // Verify user exists in database
+  const userExists = await db.user.findUnique({
+    where: { id: session.user.id },
+    select: { id: true, email: true }
+  });
+  
+  console.log("User exists in DB:", userExists);
+  
+  if (!userExists) {
+    throw new Error("User not found in database - please log in again");
+  }
+
   // Check if student already has a project
   const existingProject = await db.project.findFirst({
     where: {
@@ -158,31 +175,27 @@ export async function createProject(formData: FormData) {
         });
       }
 
-      // Create notifications for supervisors
-      await tx.notification.create({
-        data: {
-          userId: supervisorId,
-          title: "New Supervision Invitation",
-          message: `You have been invited to supervise the project "${title}"`,
-          type: "INVITE",
-          link: `/dashboard/teacher`,
-        },
-      });
-
-      if (coSupervisorId) {
-        await tx.notification.create({
-          data: {
-            userId: coSupervisorId,
-            title: "New Co-Supervision Invitation",
-            message: `You have been invited to co-supervise the project "${title}"`,
-            type: "INVITE",
-            link: `/dashboard/teacher`,
-          },
-        });
-      }
-
       return { project, supervisorInvite, coSupervisorInvite };
     });
+
+    // Create real-time notifications for supervisors (outside transaction)
+    await createNotification({
+      userId: supervisorId,
+      title: "New Supervision Invitation",
+      message: `You have been invited to supervise the project "${title}"`,
+      type: "INVITE",
+      link: `/dashboard/teacher`,
+    });
+
+    if (coSupervisorId) {
+      await createNotification({
+        userId: coSupervisorId,
+        title: "New Co-Supervision Invitation",
+        message: `You have been invited to co-supervise the project "${title}"`,
+        type: "INVITE",
+        link: `/dashboard/teacher`,
+      });
+    }
 
     revalidatePath("/dashboard/student");
     revalidatePath(`/dashboard/student/project/${result.project.id}`);
