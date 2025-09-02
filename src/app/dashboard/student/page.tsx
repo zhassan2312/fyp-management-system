@@ -133,7 +133,23 @@ export default async function StudentDashboard() {
             </div>
 
             {/* Quick Actions */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+              <Card className="hover:shadow-md transition-shadow cursor-pointer">
+                <CardHeader>
+                  <CardTitle className="text-lg">My Profile</CardTitle>
+                  <CardDescription>
+                    View and edit your profile information
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Button asChild variant="outline" className="w-full">
+                    <Link href="/dashboard/student/profile">
+                      View Profile
+                    </Link>
+                  </Button>
+                </CardContent>
+              </Card>
+
               <Card className="hover:shadow-md transition-shadow cursor-pointer">
                 <CardHeader>
                   <CardTitle className="text-lg">Project Details</CardTitle>
@@ -189,6 +205,41 @@ export default async function StudentDashboard() {
         ) : (
           // Student doesn't have a project
           <div className="space-y-6">
+            {/* Quick Actions for students without projects */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+              <Card className="hover:shadow-md transition-shadow">
+                <CardHeader>
+                  <CardTitle className="text-lg">My Profile</CardTitle>
+                  <CardDescription>
+                    Complete your profile information
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Button asChild variant="outline" className="w-full">
+                    <Link href="/dashboard/student/profile">
+                      View Profile
+                    </Link>
+                  </Button>
+                </CardContent>
+              </Card>
+              
+              <Card className="hover:shadow-md transition-shadow">
+                <CardHeader>
+                  <CardTitle className="text-lg">Create Project</CardTitle>
+                  <CardDescription>
+                    Start your Final Year Project
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Button asChild className="w-full">
+                    <Link href="/dashboard/student/project/new">
+                      Create Project
+                    </Link>
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+
             {/* Team Invitations */}
             <TeamInvitations />
             

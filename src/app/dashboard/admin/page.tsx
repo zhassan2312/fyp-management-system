@@ -3,9 +3,11 @@ import { redirect } from "next/navigation";
 import { getAllUsers, getAllProjects } from "@/lib/actions/admin";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, FolderOpen, BarChart3, Shield } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Users, FolderOpen, BarChart3, Shield, User, Activity } from "lucide-react";
 import { UserManagement } from "@/components/admin/user-management";
 import { ProjectManagement } from "@/components/admin/project-management";
+import Link from "next/link";
 
 export default async function AdminDashboard() {
   const session = await auth();
@@ -154,6 +156,63 @@ export default async function AdminDashboard() {
               <div className="text-2xl font-bold">{stats.completedProjects}</div>
               <p className="text-xs text-gray-500">
                 Projects finished
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+          <Card className="hover:shadow-md transition-shadow">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg flex items-center space-x-2">
+                <User className="h-5 w-5 text-blue-600" />
+                <span>User Profiles</span>
+              </CardTitle>
+              <CardDescription>
+                View and manage all student and teacher profiles
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild className="w-full">
+                <Link href="/dashboard/admin/profiles">
+                  <User className="h-4 w-4 mr-2" />
+                  View All Profiles
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="hover:shadow-md transition-shadow">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg flex items-center space-x-2">
+                <Activity className="h-5 w-5 text-green-600" />
+                <span>Activity Management</span>
+              </CardTitle>
+              <CardDescription>
+                Create and manage gradable activities for projects
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground mb-3">
+                Create activities in the Project Management tab or view individual project details.
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="hover:shadow-md transition-shadow">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg flex items-center space-x-2">
+                <FolderOpen className="h-5 w-5 text-purple-600" />
+                <span>Project Details</span>
+              </CardTitle>
+              <CardDescription>
+                View detailed project information and activities
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground mb-3">
+                Click on any project in the Project Management tab to view details.
               </p>
             </CardContent>
           </Card>

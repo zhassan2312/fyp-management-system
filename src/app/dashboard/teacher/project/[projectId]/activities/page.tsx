@@ -90,7 +90,7 @@ export default async function TeacherActivitiesPage({ params }: TeacherActivitie
   return (
     <TeacherActivitiesPageClient 
       project={project}
-      activities={activities}
+      activities={activities as any}
       currentUser={session.user}
     />
   );

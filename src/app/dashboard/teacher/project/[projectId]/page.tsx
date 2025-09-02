@@ -13,12 +13,13 @@ import { CalendarIcon, Users, Clock, FileText, Target, Award } from "lucide-reac
 import { format } from "date-fns";
 
 interface TeacherProjectDetailsProps {
-  params: {
+  params: Promise<{
     projectId: string;
-  };
+  }>;
 }
 
 export default async function TeacherProjectDetails({ params }: TeacherProjectDetailsProps) {
+  const { projectId } = await params;
   const session = await auth();
 
   if (!session || session.user.role !== "TEACHER") {
@@ -27,7 +28,7 @@ export default async function TeacherProjectDetails({ params }: TeacherProjectDe
 
   const project = await db.project.findFirst({
     where: {
-      id: params.projectId,
+      id: projectId,
       OR: [
         { supervisorId: session.user.id },
         { coSupervisorId: session.user.id }

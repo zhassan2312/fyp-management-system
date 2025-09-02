@@ -9,8 +9,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Search, MoreHorizontal, FolderOpen, Trash2, Star, CheckCircle, XCircle, AlertCircle } from "lucide-react";
+import { Search, MoreHorizontal, FolderOpen, Trash2, Star, CheckCircle, XCircle, AlertCircle, Eye } from "lucide-react";
 import { updateProjectGrades, deleteProject, updateProjectStatus } from "@/lib/actions/admin";
+import Link from "next/link";
 
 interface Project {
   id: string;
@@ -305,6 +306,12 @@ export function ProjectManagement({ projects, currentUser }: ProjectManagementPr
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
+                            <DropdownMenuItem asChild>
+                              <Link href={`/dashboard/admin/project/${project.id}`}>
+                                <Eye className="mr-2 h-4 w-4" />
+                                View Details
+                              </Link>
+                            </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() => openGradeDialog(project)}
                             >

@@ -2,11 +2,13 @@ import { auth } from "@/server/auth";
 import { redirect } from "next/navigation";
 import { getTeacherInvitations, getTeacherProjects, getTeacherStats } from "@/lib/actions/teacher";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { GraduationCap, Mail, FolderOpen, CheckCircle, AlertTriangle } from "lucide-react";
+import { GraduationCap, Mail, FolderOpen, CheckCircle, AlertTriangle, User } from "lucide-react";
 import { InvitationsManagement } from "@/components/teacher/invitations-management";
 import { ProjectsOverview } from "@/components/teacher/projects-overview";
+import Link from "next/link";
 
 export default async function TeacherDashboard() {
   const session = await auth();
@@ -122,6 +124,29 @@ export default async function TeacherDashboard() {
                   At Capacity
                 </Badge>
               )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+          <Card className="hover:shadow-md transition-shadow">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg flex items-center space-x-2">
+                <User className="h-5 w-5 text-blue-600" />
+                <span>My Profile</span>
+              </CardTitle>
+              <CardDescription>
+                View and update your academic profile information
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild className="w-full">
+                <Link href="/dashboard/teacher/profile">
+                  <User className="h-4 w-4 mr-2" />
+                  View Profile
+                </Link>
+              </Button>
             </CardContent>
           </Card>
         </div>
