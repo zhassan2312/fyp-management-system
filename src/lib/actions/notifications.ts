@@ -2,7 +2,7 @@
 
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
-import { pusherServer } from "@/lib/pusher";
+import { triggerPusherEvent } from "@/lib/pusher";
 import { revalidatePath } from "next/cache";
 
 export async function createNotification(data: {
@@ -25,21 +25,16 @@ export async function createNotification(data: {
       },
     });
 
-    // Try to trigger real-time notification via Pusher (gracefully handle errors)
-    try {
-      await pusherServer.trigger(`private-user-${data.userId}`, "notification", {
-        id: notification.id,
-        title: notification.title,
-        message: notification.message,
-        type: notification.type,
-        link: notification.link,
-        isRead: notification.isRead,
-        createdAt: notification.createdAt,
-      });
-    } catch (pusherError) {
-      console.warn("Pusher notification failed (this is expected in development without valid Pusher credentials):", pusherError);
-      // Don't throw error for Pusher failures - notification is still saved to database
-    }
+    // Try to trigger real-time notification via Pusher (gracefully handle if not configured)
+    await triggerPusherEvent(`private-user-${data.userId}`, "notification", {
+      id: notification.id,
+      title: notification.title,
+      message: notification.message,
+      type: notification.type,
+      link: notification.link,
+      isRead: notification.isRead,
+      createdAt: notification.createdAt,
+    });
 
     return notification;
   } catch (error) {

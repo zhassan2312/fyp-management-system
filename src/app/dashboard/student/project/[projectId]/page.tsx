@@ -1,12 +1,15 @@
 import { auth } from "@/server/auth";
 import { redirect, notFound } from "next/navigation";
-import { getStudentProject } from "@/lib/actions/project";
+import { db } from "@/server/db";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TeamManagement } from "@/components/team-management";
-import { ArrowLeft, Calendar, User, Users, FileText } from "lucide-react";
+import { ActivityManagement } from "@/components/project/activity-management";
+import { ArrowLeft, Calendar, User, Users, FileText, Target, Award } from "lucide-react";
+import { format } from "date-fns";
 
 interface ProjectPageProps {
   params: Promise<{
@@ -22,10 +25,64 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
     redirect("/unauthorized");
   }
 
-  const project = await getStudentProject();
+  const project = await db.project.findFirst({
+    where: {
+      id: projectId,
+      OR: [
+        { creatorId: session.user.id },
+        { members: { some: { id: session.user.id } } }
+      ]
+    },
+    include: {
+      creator: {
+        include: {
+          profile: true
+        }
+      },
+      supervisor: {
+        include: {
+          profile: true
+        }
+      },
+      coSupervisor: {
+        include: {
+          profile: true
+        }
+      },
+      members: {
+        include: {
+          profile: true
+        }
+      },
+      activities: {
+        include: {
+          creator: {
+            include: {
+              profile: true
+            }
+          },
+          comments: {
+            include: {
+              author: {
+                include: {
+                  profile: true
+                }
+              }
+            },
+            orderBy: {
+              createdAt: "desc"
+            }
+          }
+        },
+        orderBy: {
+          createdAt: "desc"
+        }
+      }
+    }
+  });
 
   // Check if the project exists and belongs to the student
-  if (!project || project.id !== projectId) {
+  if (!project) {
     notFound();
   }
 
@@ -70,9 +127,17 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                 <h1 className="text-3xl font-bold text-gray-900">{project.title}</h1>
                 <p className="text-gray-600 mt-2">Project Details and Management</p>
               </div>
-              <Badge className={getStatusColor(project.status)}>
-                {project.status.replace("_", " ")}
-              </Badge>
+              <div className="flex items-center space-x-4">
+                <Button asChild>
+                  <Link href={`/dashboard/student/project/${project.id}/activities`}>
+                    <FileText className="h-4 w-4 mr-2" />
+                    View Activities
+                  </Link>
+                </Button>
+                <Badge className={getStatusColor(project.status)}>
+                  {project.status.replace("_", " ")}
+                </Badge>
+              </div>
             </div>
           </div>
         </div>

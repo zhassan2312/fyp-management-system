@@ -4,7 +4,7 @@ import { rejectInvitation } from "@/lib/actions/teacher";
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { inviteId: string } }
+  { params }: { params: Promise<{ inviteId: string }> }
 ) {
   try {
     const session = await auth();
@@ -16,7 +16,7 @@ export async function POST(
       );
     }
 
-    const { inviteId } = params;
+    const { inviteId } = await params;
     
     if (!inviteId) {
       return NextResponse.json(

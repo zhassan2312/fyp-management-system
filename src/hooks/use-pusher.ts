@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useSession } from "next-auth/react";
 import PusherJS, { Channel } from "pusher-js";
-import { pusherConfig } from "@/lib/pusher-client";
+import { pusherConfig, isPusherConfigured } from "@/lib/pusher-client";
 
 export function usePusher() {
   const { data: session } = useSession();
@@ -16,9 +16,9 @@ export function usePusher() {
       return;
     }
 
-    // Skip Pusher connection in development if using placeholder credentials
-    if (pusherConfig.key === "dev-key") {
-      console.warn("Pusher is using placeholder credentials. Real-time notifications will not work.");
+    // Skip Pusher connection if not properly configured
+    if (!isPusherConfigured()) {
+      console.warn("⚠️ Pusher is not properly configured. Real-time notifications will not work. Please set up proper Pusher credentials in your .env file.");
       return;
     }
 
@@ -34,17 +34,17 @@ export function usePusher() {
     });
 
     pusherInstance.connection.bind("connected", () => {
-      console.log("Pusher connected");
+      console.log("✅ Pusher connected successfully");
       setIsConnected(true);
     });
 
     pusherInstance.connection.bind("disconnected", () => {
-      console.log("Pusher disconnected");
+      console.log("⚠️ Pusher disconnected");
       setIsConnected(false);
     });
 
     pusherInstance.connection.bind("failed", () => {
-      console.warn("Pusher connection failed");
+      console.warn("❌ Pusher connection failed");
       setIsConnected(false);
     });
 

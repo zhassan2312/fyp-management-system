@@ -205,3 +205,65 @@ export async function createProject(formData: FormData) {
     throw new Error("Failed to create project");
   }
 }
+
+export interface GradeData {
+  titleDefenseGrade?: number;
+  midDefenseGrade?: number;
+  finalDefenseGrade?: number;
+  practicalGrade?: number;
+}
+
+export async function updateProjectGrade(projectId: string, gradeData: GradeData) {
+  const session = await auth();
+  
+  if (!session || session.user.role !== "TEACHER") {
+    throw new Error("Unauthorized");
+  }
+
+  try {
+    // Check if user is supervisor or co-supervisor of this project
+    const project = await db.project.findFirst({
+      where: {
+        id: projectId,
+        OR: [
+          { supervisorId: session.user.id },
+          { coSupervisorId: session.user.id }
+        ]
+      },
+      include: {
+        creator: true,
+        members: true
+      }
+    });
+
+    if (!project) {
+      throw new Error("Project not found or unauthorized");
+    }
+
+    const updatedProject = await db.project.update({
+      where: { id: projectId },
+      data: gradeData,
+    });
+
+    // Notify project members about grade update
+    const allMembers = [project.creator, ...project.members];
+
+    for (const member of allMembers) {
+      await createNotification({
+        userId: member.id,
+        title: "Grade Updated",
+        message: `Your project grades have been updated by your supervisor`,
+        type: "GRADE_ASSIGNED",
+        link: `/dashboard/student/project/${projectId}`,
+      });
+    }
+
+    revalidatePath(`/dashboard/teacher/project/${projectId}`);
+    revalidatePath(`/dashboard/student/project/${projectId}`);
+    
+    return { success: true, project: updatedProject };
+  } catch (error) {
+    console.error("Error updating project grade:", error);
+    throw new Error("Failed to update project grade");
+  }
+}
