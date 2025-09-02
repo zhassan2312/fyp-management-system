@@ -12,13 +12,30 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { projectId, title, description, status, deadline, attachments } = body;
+    const { projectId, title, description, status, deadline, attachments, type } = body;
 
     // Validate required fields
     if (!projectId || !title || !description) {
       return NextResponse.json(
         { error: "Missing required fields" }, 
         { status: 400 }
+      );
+    }
+
+    // Validate activity type
+    const activityType = type || "PROGRESS_UPDATE";
+    if (!["PROGRESS_UPDATE", "GRADED_ASSIGNMENT"].includes(activityType)) {
+      return NextResponse.json(
+        { error: "Invalid activity type" }, 
+        { status: 400 }
+      );
+    }
+
+    // Only admins can create graded assignments
+    if (activityType === "GRADED_ASSIGNMENT" && session.user.role !== "ADMIN") {
+      return NextResponse.json(
+        { error: "Only admins can create graded assignments" }, 
+        { status: 403 }
       );
     }
 
@@ -56,6 +73,8 @@ export async function POST(request: NextRequest) {
         status: status || "PENDING",
         deadline: deadline ? new Date(deadline) : null,
         attachments: attachments || [],
+        type: activityType,
+        isGradable: activityType === "GRADED_ASSIGNMENT",
         projectId,
         creatorId: session.user.id,
       },

@@ -166,6 +166,10 @@ model Activity {
     deadline    DateTime?
     attachments String[]       // URLs to stored files
     
+    // Activity type and permissions
+    type        String         @default("PROGRESS_UPDATE") // "PROGRESS_UPDATE" or "GRADED_ASSIGNMENT"
+    isGradable  Boolean        @default(false) // Whether this activity can be graded
+    
     // Grading fields
     grade       Int?           // Grade out of 100
     feedback    String?        @db.Text
@@ -178,6 +182,7 @@ model Activity {
     
     @@index([projectId])
     @@index([status])
+    @@index([type])
 }
 
 model Comment {

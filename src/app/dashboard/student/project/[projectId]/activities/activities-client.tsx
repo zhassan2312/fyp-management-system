@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { PlusIcon, MoreHorizontal, Edit, Trash2, Clock, User, MessageSquare, Filter, FileText, Calendar } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { CommentSection } from "@/components/project/comment-section";
 
 interface Project {
   id: string;
@@ -55,6 +57,8 @@ interface Activity {
   status: "PENDING" | "IN_PROGRESS" | "COMPLETED" | "BLOCKED";
   deadline: Date | null;
   attachments: string[];
+  type: string;
+  isGradable: boolean;
   createdAt: Date;
   creator: {
     id: string;
@@ -114,7 +118,8 @@ export function ActivitiesPageClient({ project, activities, currentUser }: Activ
     description: "",
     status: "PENDING" as Activity["status"],
     deadline: "",
-    attachments: [] as string[]
+    attachments: [] as string[],
+    type: "PROGRESS_UPDATE" as "PROGRESS_UPDATE" | "GRADED_ASSIGNMENT"
   });
 
   const resetForm = () => {
@@ -123,7 +128,8 @@ export function ActivitiesPageClient({ project, activities, currentUser }: Activ
       description: "",
       status: "PENDING",
       deadline: "",
-      attachments: []
+      attachments: [],
+      type: "PROGRESS_UPDATE"
     });
   };
 
@@ -152,6 +158,7 @@ export function ActivitiesPageClient({ project, activities, currentUser }: Activ
           status: formData.status,
           deadline: formData.deadline ? new Date(formData.deadline).toISOString() : null,
           attachments: formData.attachments,
+          type: formData.type,
         }),
       });
 
@@ -188,6 +195,7 @@ export function ActivitiesPageClient({ project, activities, currentUser }: Activ
           status: formData.status,
           deadline: formData.deadline ? new Date(formData.deadline).toISOString() : null,
           attachments: formData.attachments,
+          type: formData.type,
         }),
       });
 
@@ -235,7 +243,8 @@ export function ActivitiesPageClient({ project, activities, currentUser }: Activ
       description: activity.description,
       status: activity.status,
       deadline: activity.deadline ? format(activity.deadline, "yyyy-MM-dd'T'HH:mm") : "",
-      attachments: activity.attachments
+      attachments: activity.attachments,
+      type: activity.type as "PROGRESS_UPDATE" | "GRADED_ASSIGNMENT"
     });
     setIsEditDialogOpen(true);
   };
@@ -299,6 +308,28 @@ export function ActivitiesPageClient({ project, activities, currentUser }: Activ
                     required
                   />
                 </div>
+                
+                <div>
+                  <Label htmlFor="create-type">Activity Type</Label>
+                  <Select value={formData.type} onValueChange={(value) => setFormData({ ...formData, type: value as "PROGRESS_UPDATE" | "GRADED_ASSIGNMENT" })}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="PROGRESS_UPDATE">Progress Update</SelectItem>
+                      {currentUser.role === "ADMIN" && (
+                        <SelectItem value="GRADED_ASSIGNMENT">Graded Assignment</SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {formData.type === "PROGRESS_UPDATE" 
+                      ? "Use this to update your supervisor about your progress" 
+                      : "This activity can be graded by supervisors"
+                    }
+                  </p>
+                </div>
+                
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="create-status">Status</Label>
@@ -435,15 +466,21 @@ export function ActivitiesPageClient({ project, activities, currentUser }: Activ
               </TableHeader>
               <TableBody>
                 {filteredActivities.map((activity) => (
-                  <TableRow key={activity.id}>
-                    <TableCell className="font-medium">
-                      <div>
-                        <p className="font-semibold">{activity.title}</p>
-                        <p className="text-sm text-muted-foreground line-clamp-1">
-                          {activity.description}
-                        </p>
-                      </div>
-                    </TableCell>
+                  <>
+                    <TableRow key={activity.id}>
+                      <TableCell className="font-medium">
+                        <div>
+                          <Link 
+                            href={`/dashboard/activity/${activity.id}`}
+                            className="font-semibold text-blue-600 hover:text-blue-800 hover:underline"
+                          >
+                            {activity.title}
+                          </Link>
+                          <p className="text-sm text-muted-foreground line-clamp-1">
+                            {activity.description}
+                          </p>
+                        </div>
+                      </TableCell>
                     <TableCell>
                       <Badge className={statusColors[activity.status]}>
                         {statusLabels[activity.status]}
@@ -510,6 +547,21 @@ export function ActivitiesPageClient({ project, activities, currentUser }: Activ
                       </DropdownMenu>
                     </TableCell>
                   </TableRow>
+                  
+                  {/* Comments section for each activity */}
+                  <TableRow>
+                    <TableCell colSpan={7} className="p-0">
+                      <div className="border-t bg-muted/30 p-4">
+                        <CommentSection 
+                          activityId={activity.id}
+                          comments={activity.comments}
+                          userRole={currentUser.role}
+                          userId={currentUser.id}
+                        />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                </>
                 ))}
               </TableBody>
             </Table>

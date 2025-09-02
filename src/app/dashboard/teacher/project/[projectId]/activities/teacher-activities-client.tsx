@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -56,6 +57,8 @@ interface Activity {
   status: "PENDING" | "IN_PROGRESS" | "COMPLETED" | "BLOCKED";
   deadline: Date | null;
   attachments: string[];
+  type: "PROGRESS_UPDATE" | "GRADED_ASSIGNMENT";
+  isGradable: boolean;
   grade: number | null;
   feedback: string | null;
   createdAt: Date;
@@ -103,6 +106,16 @@ const statusLabels = {
   IN_PROGRESS: "In Progress",
   COMPLETED: "Completed",
   BLOCKED: "Blocked",
+};
+
+const typeColors = {
+  PROGRESS_UPDATE: "bg-blue-100 text-blue-800 border-blue-200",
+  GRADED_ASSIGNMENT: "bg-purple-100 text-purple-800 border-purple-200",
+};
+
+const typeLabels = {
+  PROGRESS_UPDATE: "Progress Update",
+  GRADED_ASSIGNMENT: "Graded Assignment",
 };
 
 export function TeacherActivitiesPageClient({ project, activities, currentUser }: TeacherActivitiesPageClientProps) {
@@ -283,6 +296,7 @@ export function TeacherActivitiesPageClient({ project, activities, currentUser }
                     <TableRow>
                       <TableHead>Activity</TableHead>
                       <TableHead>Creator</TableHead>
+                      <TableHead>Type</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Deadline</TableHead>
                       <TableHead>Grade</TableHead>
@@ -296,7 +310,12 @@ export function TeacherActivitiesPageClient({ project, activities, currentUser }
                       <TableRow key={activity.id}>
                         <TableCell>
                           <div>
-                            <div className="font-medium">{activity.title}</div>
+                            <Link 
+                              href={`/dashboard/activity/${activity.id}`}
+                              className="font-medium text-blue-600 hover:text-blue-800 hover:underline"
+                            >
+                              {activity.title}
+                            </Link>
                             <div className="text-sm text-gray-500 truncate max-w-xs">
                               {activity.description}
                             </div>
@@ -307,6 +326,17 @@ export function TeacherActivitiesPageClient({ project, activities, currentUser }
                             <User className="h-4 w-4 mr-2 text-gray-400" />
                             {getCreatorName(activity.creator)}
                           </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge 
+                            variant="outline" 
+                            className={activity.isGradable 
+                              ? "bg-purple-100 text-purple-800 border-purple-200" 
+                              : "bg-gray-100 text-gray-800 border-gray-200"
+                            }
+                          >
+                            {activity.type === "GRADED_ASSIGNMENT" ? "Graded Assignment" : "Progress Update"}
+                          </Badge>
                         </TableCell>
                         <TableCell>
                           <Badge 
@@ -357,11 +387,15 @@ export function TeacherActivitiesPageClient({ project, activities, currentUser }
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                              <DropdownMenuItem onClick={() => openGradingDialog(activity)}>
-                                <Star className="mr-2 h-4 w-4" />
-                                Grade Activity
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
+                              {activity.isGradable && (
+                                <>
+                                  <DropdownMenuItem onClick={() => openGradingDialog(activity)}>
+                                    <Star className="mr-2 h-4 w-4" />
+                                    Grade Activity
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator />
+                                </>
+                              )}
                               <DropdownMenuItem onClick={() => setSelectedActivity(activity)}>
                                 <MessageSquare className="mr-2 h-4 w-4" />
                                 View Comments
