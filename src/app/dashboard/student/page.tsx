@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getStudentProject } from "@/lib/actions/project";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { TeamInvitations } from "@/components/team-invitations";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 
@@ -181,34 +182,42 @@ export default async function StudentDashboard() {
                 </CardContent>
               </Card>
             </div>
+
+            {/* Team Invitations */}
+            <TeamInvitations />
           </div>
         ) : (
           // Student doesn't have a project
-          <div className="text-center py-12">
-            <Card className="max-w-md mx-auto">
-              <CardHeader>
-                <CardTitle>No Project Yet</CardTitle>
-                <CardDescription>
-                  You haven't created a project yet. Start by creating your Final Year Project.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="text-sm text-gray-600">
-                  <p>To create a project, you'll need to:</p>
-                  <ul className="list-disc list-inside mt-2 space-y-1">
-                    <li>Provide project title and description</li>
-                    <li>Select a supervisor</li>
-                    <li>Optionally select a co-supervisor</li>
-                    <li>Upload a project image (optional)</li>
-                  </ul>
-                </div>
-                <Button asChild className="w-full">
-                  <Link href="/dashboard/student/project/create">
-                    Create New Project
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
+          <div className="space-y-6">
+            {/* Team Invitations */}
+            <TeamInvitations />
+            
+            <div className="text-center py-12">
+              <Card className="max-w-md mx-auto">
+                <CardHeader>
+                  <CardTitle>No Project Yet</CardTitle>
+                  <CardDescription>
+                    You haven't created a project yet. Start by creating your Final Year Project.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="text-sm text-gray-600">
+                    <p>To create a project, you'll need to:</p>
+                    <ul className="list-disc list-inside mt-2 space-y-1">
+                      <li>Provide project title and description</li>
+                      <li>Select a supervisor</li>
+                      <li>Optionally select a co-supervisor</li>
+                      <li>Upload a project image (optional)</li>
+                    </ul>
+                  </div>
+                  <Button asChild className="w-full">
+                    <Link href="/dashboard/student/project/create">
+                      Create New Project
+                    </Link>
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         )}
       </div>

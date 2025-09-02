@@ -5,15 +5,17 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { TeamManagement } from "@/components/team-management";
 import { ArrowLeft, Calendar, User, Users, FileText } from "lucide-react";
 
 interface ProjectPageProps {
-  params: {
+  params: Promise<{
     projectId: string;
-  };
+  }>;
 }
 
 export default async function ProjectPage({ params }: ProjectPageProps) {
+  const { projectId } = await params;
   const session = await auth();
   
   if (!session || session.user.role !== "STUDENT") {
@@ -23,7 +25,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   const project = await getStudentProject();
 
   // Check if the project exists and belongs to the student
-  if (!project || project.id !== params.projectId) {
+  if (!project || project.id !== projectId) {
     notFound();
   }
 
@@ -148,6 +150,16 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                 )}
               </CardContent>
             </Card>
+
+            {/* Team Management */}
+            <TeamManagement
+              projectId={projectId}
+              projectTitle={project.title}
+              members={project.members || []}
+              creatorId={project.creatorId}
+              currentUserId={session.user.id}
+              isCreator={project.creatorId === session.user.id}
+            />
           </div>
 
           {/* Sidebar */}
