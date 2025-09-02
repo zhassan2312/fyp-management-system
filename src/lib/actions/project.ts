@@ -1,3 +1,5 @@
+"use server";
+
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 import { revalidatePath } from "next/cache";
@@ -45,6 +47,9 @@ export async function getTeachers() {
     where: {
       role: "TEACHER",
       isActive: true,
+      profile: {
+        isNot: null
+      }
     },
     include: {
       profile: true,
@@ -55,11 +60,18 @@ export async function getTeachers() {
         }
       }
     },
-    orderBy: {
-      profile: {
-        firstName: "asc"
+    orderBy: [
+      {
+        profile: {
+          firstName: "asc"
+        }
+      },
+      {
+        profile: {
+          lastName: "asc"
+        }
       }
-    }
+    ]
   });
 
   return teachers;
@@ -173,7 +185,8 @@ export async function createProject(formData: FormData) {
     });
 
     revalidatePath("/dashboard/student");
-    redirect("/dashboard/student");
+    revalidatePath(`/dashboard/student/project/${result.project.id}`);
+    redirect(`/dashboard/student/project/${result.project.id}`);
   } catch (error) {
     console.error("Error creating project:", error);
     throw new Error("Failed to create project");
