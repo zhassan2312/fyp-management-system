@@ -166,6 +166,10 @@ model Activity {
     deadline    DateTime?
     attachments String[]       // URLs to stored files
     
+    // Grading fields
+    grade       Int?           // Grade out of 100
+    feedback    String?        @db.Text
+    
     // Child relations
     comments    Comment[]
     

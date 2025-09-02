@@ -199,7 +199,9 @@ export async function createProject(formData: FormData) {
 
     revalidatePath("/dashboard/student");
     revalidatePath(`/dashboard/student/project/${result.project.id}`);
-    redirect(`/dashboard/student/project/${result.project.id}`);
+    
+    // Return the project ID so we can redirect after the try-catch
+    return { success: true, projectId: result.project.id };
   } catch (error) {
     console.error("Error creating project:", error);
     throw new Error("Failed to create project");

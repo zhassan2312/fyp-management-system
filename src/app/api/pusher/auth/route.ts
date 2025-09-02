@@ -1,12 +1,17 @@
 import { NextRequest } from "next/server";
 import { auth } from "@/server/auth";
-import { pusherServer } from "@/lib/pusher";
+import { pusherServer, isPusherConfiguredServer } from "@/lib/pusher";
 
 export async function POST(req: NextRequest) {
   const session = await auth();
   
   if (!session?.user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // Check if Pusher is properly configured
+  if (!isPusherConfiguredServer() || !pusherServer) {
+    return Response.json({ error: "Pusher not configured" }, { status: 503 });
   }
 
   const body = await req.text();
@@ -24,13 +29,18 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const authResponse = pusherServer.authorizeChannel(socketId, channelName, {
-    user_id: session.user.id,
-    user_info: {
-      name: session.user.email,
-      role: session.user.role,
-    },
-  });
+  try {
+    const authResponse = pusherServer.authorizeChannel(socketId, channelName, {
+      user_id: session.user.id,
+      user_info: {
+        name: session.user.email,
+        role: session.user.role,
+      },
+    });
 
-  return Response.json(authResponse);
+    return Response.json(authResponse);
+  } catch (error) {
+    console.error("Pusher auth error:", error);
+    return Response.json({ error: "Authentication failed" }, { status: 500 });
+  }
 }

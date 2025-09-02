@@ -60,8 +60,12 @@ export default function CreateProjectForm({ teachers }: CreateProjectFormProps) 
         formDataObj.append("image", uploadedImage);
       }
 
-      await createProject(formDataObj);
-      router.push("/dashboard/student");
+      const result = await createProject(formDataObj);
+      if (result.success && result.projectId) {
+        router.push(`/dashboard/student/project/${result.projectId}`);
+      } else {
+        router.push("/dashboard/student");
+      }
     } catch (error) {
       setError(error instanceof Error ? error.message : "Failed to create project");
     } finally {

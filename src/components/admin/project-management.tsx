@@ -315,7 +315,7 @@ export function ProjectManagement({ projects, currentUser }: ProjectManagementPr
                             {project.status === "PENDING_ADMIN_APPROVAL" && (
                               <>
                                 <DropdownMenuItem
-                                  onClick={() => handleStatusUpdate(project.id, "PENDING_SUPERVISOR_APPROVAL")}
+                                  onClick={() => handleStatusUpdate(project.id, "APPROVED")}
                                 >
                                   <CheckCircle className="mr-2 h-4 w-4" />
                                   Approve

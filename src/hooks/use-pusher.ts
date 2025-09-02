@@ -18,7 +18,11 @@ export function usePusher() {
 
     // Skip Pusher connection if not properly configured
     if (!isPusherConfigured()) {
-      console.warn("⚠️ Pusher is not properly configured. Real-time notifications will not work. Please set up proper Pusher credentials in your .env file.");
+      // Only log once in development
+      if (process.env.NODE_ENV === 'development' && !(globalThis as any).__pusherWarningShown) {
+        console.warn("⚠️ Pusher is not properly configured. Real-time notifications will not work. Please set up proper Pusher credentials in your .env file.");
+        (globalThis as any).__pusherWarningShown = true;
+      }
       return;
     }
 

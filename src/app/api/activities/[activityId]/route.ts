@@ -19,7 +19,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
     const { activityId } = await params;
     const body = await request.json();
-    const { title, description, status, deadline, attachments } = body;
+    const { title, description, status, deadline, attachments, grade, feedback } = body;
 
     // Find the activity and check permissions
     const activity = await db.activity.findFirst({
@@ -27,7 +27,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         id: activityId,
         OR: [
           { creatorId: session.user.id },
-          // Allow supervisors to edit activities
+          // Allow supervisors to edit activities and grade them
           { 
             project: { 
               OR: [
@@ -66,6 +66,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         ...(status && { status }),
         ...(deadline !== undefined && { deadline: deadline ? new Date(deadline) : null }),
         ...(attachments && { attachments }),
+        ...(grade !== undefined && { grade }),
+        ...(feedback !== undefined && { feedback }),
       },
       include: {
         creator: {
@@ -86,12 +88,19 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       member !== null && member.id !== session.user.id
     );
 
+    const isGrading = grade !== undefined || feedback !== undefined;
+    const notificationMessage = isGrading 
+      ? `Activity "${updatedActivity.title}" has been graded in project "${activity.project.title}"`
+      : `Activity "${updatedActivity.title}" was updated in project "${activity.project.title}"`;
+    
+    const notificationType = isGrading ? "GRADE_ASSIGNED" : "ACTIVITY_UPDATED";
+
     for (const member of allMembers) {
       await createNotification({
         userId: member.id,
-        title: "Activity Updated",
-        message: `Activity "${updatedActivity.title}" was updated in project "${activity.project.title}"`,
-        type: "ACTIVITY_UPDATED",
+        title: isGrading ? "Activity Graded" : "Activity Updated",
+        message: notificationMessage,
+        type: notificationType,
         link: `/dashboard/project/${activity.projectId}/activities`,
       });
     }
