@@ -95,17 +95,27 @@ export const authConfig = {
       },
     }),
   ],
-  adapter: PrismaAdapter(db),
+  // Use JWT strategy for credentials provider
   session: {
-    strategy: "database" as const,
+    strategy: "jwt" as const,
   },
   callbacks: {
-    session: ({ session, user }) => {
+    jwt: ({ token, user }) => {
+      // Add custom fields to token on sign in
       if (user) {
-        session.user.id = user.id;
-        session.user.role = (user as any).role;
-        session.user.isActive = (user as any).isActive;
-        session.user.isSuperAdmin = (user as any).isSuperAdmin;
+        token.role = (user as any).role;
+        token.isActive = (user as any).isActive;
+        token.isSuperAdmin = (user as any).isSuperAdmin;
+        token.id = user.id;
+      }
+      return token;
+    },
+    session: ({ session, token }) => {
+      if (token) {
+        session.user.id = token.id as string;
+        session.user.role = token.role as Role;
+        session.user.isActive = token.isActive as boolean;
+        session.user.isSuperAdmin = token.isSuperAdmin as boolean;
       }
       return session;
     },

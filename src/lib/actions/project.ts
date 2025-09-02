@@ -1,0 +1,181 @@
+import { auth } from "@/server/auth";
+import { db } from "@/server/db";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+export async function getStudentProject() {
+  const session = await auth();
+  
+  if (!session || session.user.role !== "STUDENT") {
+    throw new Error("Unauthorized");
+  }
+
+  const project = await db.project.findFirst({
+    where: {
+      creatorId: session.user.id,
+    },
+    include: {
+      supervisor: {
+        include: { profile: true }
+      },
+      coSupervisor: {
+        include: { profile: true }
+      },
+      members: {
+        include: { profile: true }
+      },
+      activities: {
+        orderBy: { createdAt: "desc" },
+        take: 5,
+      },
+      _count: {
+        select: {
+          activities: true,
+          members: true,
+        }
+      }
+    },
+  });
+
+  return project;
+}
+
+export async function getTeachers() {
+  const teachers = await db.user.findMany({
+    where: {
+      role: "TEACHER",
+      isActive: true,
+    },
+    include: {
+      profile: true,
+      _count: {
+        select: {
+          supervisedProjects: true,
+          coSupervisedProjects: true,
+        }
+      }
+    },
+    orderBy: {
+      profile: {
+        firstName: "asc"
+      }
+    }
+  });
+
+  return teachers;
+}
+
+export async function createProject(formData: FormData) {
+  const session = await auth();
+  
+  if (!session || session.user.role !== "STUDENT") {
+    throw new Error("Unauthorized");
+  }
+
+  // Check if student already has a project
+  const existingProject = await db.project.findFirst({
+    where: {
+      creatorId: session.user.id,
+    },
+  });
+
+  if (existingProject) {
+    throw new Error("You already have a project");
+  }
+
+  const title = formData.get("title") as string;
+  const description = formData.get("description") as string;
+  const image = formData.get("image") as string;
+  const supervisorId = formData.get("supervisorId") as string;
+  const coSupervisorId = formData.get("coSupervisorId") as string;
+
+  if (!title || !description || !supervisorId) {
+    throw new Error("Missing required fields");
+  }
+
+  if (supervisorId === coSupervisorId) {
+    throw new Error("Supervisor and co-supervisor cannot be the same person");
+  }
+
+  try {
+    // Create project and invitations in a transaction
+    const result = await db.$transaction(async (tx) => {
+      // Create the project
+      const project = await tx.project.create({
+        data: {
+          title,
+          description,
+          image: image || null,
+          creatorId: session.user.id,
+          status: "PENDING_SUPERVISOR_APPROVAL",
+        },
+      });
+
+      // Add creator as a member
+      await tx.project.update({
+        where: { id: project.id },
+        data: {
+          members: {
+            connect: { id: session.user.id }
+          }
+        }
+      });
+
+      // Create supervisor invitation
+      const supervisorInvite = await tx.teamInvite.create({
+        data: {
+          projectId: project.id,
+          senderId: session.user.id,
+          receiverId: supervisorId,
+          role: "SUPERVISOR",
+          status: "PENDING",
+        },
+      });
+
+      // Create co-supervisor invitation if provided
+      let coSupervisorInvite = null;
+      if (coSupervisorId) {
+        coSupervisorInvite = await tx.teamInvite.create({
+          data: {
+            projectId: project.id,
+            senderId: session.user.id,
+            receiverId: coSupervisorId,
+            role: "CO_SUPERVISOR",
+            status: "PENDING",
+          },
+        });
+      }
+
+      // Create notifications for supervisors
+      await tx.notification.create({
+        data: {
+          userId: supervisorId,
+          title: "New Supervision Invitation",
+          message: `You have been invited to supervise the project "${title}"`,
+          type: "INVITE",
+          link: `/dashboard/teacher`,
+        },
+      });
+
+      if (coSupervisorId) {
+        await tx.notification.create({
+          data: {
+            userId: coSupervisorId,
+            title: "New Co-Supervision Invitation",
+            message: `You have been invited to co-supervise the project "${title}"`,
+            type: "INVITE",
+            link: `/dashboard/teacher`,
+          },
+        });
+      }
+
+      return { project, supervisorInvite, coSupervisorInvite };
+    });
+
+    revalidatePath("/dashboard/student");
+    redirect("/dashboard/student");
+  } catch (error) {
+    console.error("Error creating project:", error);
+    throw new Error("Failed to create project");
+  }
+}
