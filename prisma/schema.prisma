@@ -85,13 +85,64 @@ model Profile {
     id          String  @id @default(cuid())
     userId      String  @unique
     user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+    
+    // Basic Information
     regNumber   String? @unique
     firstName   String
     lastName    String
     avatar      String?
-    department  String?
     phone       String?
     address     String?
+    dateOfBirth DateTime?
+    gender      String? // Male, Female, Other
+    nationality String?
+    religion    String?
+    
+    // Academic Information
+    department  String?
+    faculty     String?
+    program     String? // Bachelor's, Master's, PhD
+    major       String? // Computer Science, Engineering, etc.
+    semester    Int? // Current semester
+    year        Int? // Academic year
+    cgpa        Float? // Current CGPA
+    
+    // Student-specific fields
+    studentId   String? // Different from regNumber, internal student ID
+    batch       String? // 2020-2024, Spring 2021, etc.
+    section     String? // A, B, C, etc.
+    advisor     String? // Academic advisor name
+    
+    // Teacher-specific fields
+    employeeId  String? // Staff/Faculty ID
+    designation String? // Professor, Associate Professor, Assistant Professor, Lecturer
+    qualification String? // PhD, Masters, etc.
+    experience  Int? // Years of experience
+    specialization String? // Area of expertise
+    researchInterests String? @db.Text // Research areas
+    publications String? @db.Text // List of publications
+    courses     String? @db.Text // Courses taught (JSON array as text)
+    officeHours String? // Office hours schedule
+    officeLocation String? // Office room number/building
+    
+    // Contact Information
+    personalEmail String?
+    emergencyContact String?
+    emergencyPhone String?
+    permanentAddress String? @db.Text
+    currentAddress String? @db.Text
+    
+    // Social Links
+    linkedIn    String?
+    researchGate String?
+    googleScholar String?
+    orcid       String?
+    website     String?
+    
+    // Administrative Information
+    joiningDate DateTime?
+    status      String? @default("ACTIVE") // ACTIVE, INACTIVE, GRADUATED, SUSPENDED
+    notes       String? @db.Text // Admin notes
     
     // Email preferences
     emailPreferences Json? // Store EmailPreferences as JSON

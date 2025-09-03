@@ -100,7 +100,9 @@ export function StudentProfileClient({ user }: StudentProfileClientProps) {
 
   const allProjects = [
     ...user.createdProjects.map(p => ({ ...p, role: "Created" })),
-    ...user.memberOf.map(m => ({ ...m, role: "Member" }))
+    ...user.memberOf
+      .filter(m => !user.createdProjects.some(p => p.id === m.id)) // Filter out duplicates
+      .map(m => ({ ...m, role: "Member" }))
   ];
 
   return (

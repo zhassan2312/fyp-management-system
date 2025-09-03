@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/server/auth";
-import { sendTestEmail } from "@/lib/email";
+import { sendEmail } from "@/lib/email";
 
 // POST /api/email/test - Send test email
 export async function POST(request: NextRequest) {
@@ -23,18 +23,31 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = await sendTestEmail(email);
+    // Send a test email using the GENERAL_NOTIFICATION type
+    const result = await sendEmail({
+      to: email,
+      type: 'GENERAL_NOTIFICATION',
+      data: {
+        recipientName: 'Admin',
+        title: 'Email System Test',
+        message: 'This is a test email to verify that the email system is working correctly.',
+        details: 'If you received this email, the FYP Management System email functionality is properly configured and operational.',
+        actionUrl: process.env.NEXTAUTH_URL || 'http://localhost:3000',
+        actionText: 'Go to Dashboard'
+      }
+    });
 
     if (!result.success) {
       return NextResponse.json(
-        { error: result.error },
+        { error: result.error || 'Failed to send test email' },
         { status: 500 }
       );
     }
 
     return NextResponse.json({
       success: true,
-      message: "Test email sent successfully"
+      message: "Test email sent successfully",
+      emailId: result.id
     });
 
   } catch (error) {

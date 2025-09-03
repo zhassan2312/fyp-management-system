@@ -27,11 +27,13 @@ interface EmailPreferencesManagerProps {
 
 export function EmailPreferencesManager({ userRole }: EmailPreferencesManagerProps) {
   const [preferences, setPreferences] = useState<EmailPreferences>({
-    gradeNotifications: true,
-    commentNotifications: true,
+    grades: true,
+    comments: true,
     projectUpdates: true,
-    deadlineReminders: true,
+    deadlines: true,
     invitations: true,
+    announcements: true,
+    systemAlerts: true,
     adminNotifications: false,
   });
   
@@ -114,7 +116,7 @@ export function EmailPreferencesManager({ userRole }: EmailPreferencesManagerPro
 
   const preferenceItems = [
     {
-      key: 'gradeNotifications' as keyof EmailPreferences,
+      key: 'grades' as keyof EmailPreferences,
       title: 'Grade Notifications',
       description: 'Receive emails when grades are assigned to your activities',
       icon: GraduationCap,
@@ -122,7 +124,7 @@ export function EmailPreferencesManager({ userRole }: EmailPreferencesManagerPro
       available: userRole === 'STUDENT'
     },
     {
-      key: 'commentNotifications' as keyof EmailPreferences,
+      key: 'comments' as keyof EmailPreferences,
       title: 'Comment Notifications',
       description: 'Get notified when someone comments on activities you\'re involved with',
       icon: MessageCircle,
@@ -138,7 +140,7 @@ export function EmailPreferencesManager({ userRole }: EmailPreferencesManagerPro
       available: true
     },
     {
-      key: 'deadlineReminders' as keyof EmailPreferences,
+      key: 'deadlines' as keyof EmailPreferences,
       title: 'Deadline Reminders',
       description: 'Get reminded about upcoming activity deadlines',
       icon: Clock,
@@ -151,6 +153,22 @@ export function EmailPreferencesManager({ userRole }: EmailPreferencesManagerPro
       description: 'Receive emails when you\'re invited to join projects',
       icon: UserPlus,
       color: 'text-indigo-600',
+      available: true
+    },
+    {
+      key: 'announcements' as keyof EmailPreferences,
+      title: 'Announcements',
+      description: 'Receive general announcements and important updates from the system',
+      icon: Mail,
+      color: 'text-yellow-600',
+      available: true
+    },
+    {
+      key: 'systemAlerts' as keyof EmailPreferences,
+      title: 'System Alerts',
+      description: 'Get notified about system maintenance, security updates, and technical alerts',
+      icon: AlertCircle,
+      color: 'text-red-600',
       available: true
     },
     {
