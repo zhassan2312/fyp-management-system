@@ -9,8 +9,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CalendarIcon, PlusIcon, Clock, User, MessageSquare, Trash2 } from "lucide-react";
+import { CalendarIcon, PlusIcon, Clock, User, MessageSquare, Trash2, Paperclip } from "lucide-react";
 import { createActivity, updateActivityStatus, deleteActivity, type CreateActivityData } from "@/lib/actions/activity";
+import { FileUpload, type FileAttachment } from "@/components/file-upload";
 import { toast } from "sonner";
 import { format } from "date-fns";
 
@@ -21,6 +22,7 @@ interface Activity {
   status: "PENDING" | "IN_PROGRESS" | "COMPLETED" | "BLOCKED";
   deadline: Date | null;
   attachments: string[];
+  fileAttachments?: FileAttachment[];
   createdAt: Date;
   creator: {
     id: string;
@@ -67,6 +69,7 @@ const statusLabels = {
 export function ActivityManagement({ projectId, activities, userRole, userId }: ActivityManagementProps) {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingFiles, setPendingFiles] = useState<FileAttachment[]>([]);
   const [formData, setFormData] = useState<CreateActivityData>({
     projectId,
     title: "",
@@ -80,9 +83,43 @@ export function ActivityManagement({ projectId, activities, userRole, userId }: 
     setIsSubmitting(true);
 
     try {
-      await createActivity(formData);
+      const activityData = {
+        ...formData,
+        attachments: pendingFiles.map(file => file.fileUrl)
+      };
+      
+      const result = await createActivity(activityData);
+      
+      // Save file attachment metadata to database if files were uploaded
+      if (pendingFiles.length > 0 && result?.activity?.id) {
+        try {
+          const response = await fetch(`/api/activities/${result.activity.id}/files`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(pendingFiles.map(file => ({
+              fileName: file.fileName,
+              originalName: file.originalName,
+              fileUrl: file.fileUrl,
+              fileSize: file.fileSize,
+              mimeType: file.mimeType,
+              uploadKey: file.uploadKey,
+            }))),
+          });
+
+          if (!response.ok) {
+            console.error('Failed to save file metadata');
+          }
+        } catch (fileError) {
+          console.error('Error saving file metadata:', fileError);
+          // Don't fail the activity creation if file metadata fails
+        }
+      }
+      
       toast.success("Activity created successfully");
       setIsCreateDialogOpen(false);
+      setPendingFiles([]);
       setFormData({
         projectId,
         title: "",
@@ -94,6 +131,23 @@ export function ActivityManagement({ projectId, activities, userRole, userId }: 
       toast.error(error instanceof Error ? error.message : "Failed to create activity");
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleFileDelete = async (fileId: string) => {
+    try {
+      const response = await fetch(`/api/files/${fileId}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete file');
+      }
+
+      toast.success("File deleted successfully");
+    } catch (error) {
+      toast.error("Failed to delete file");
+      console.error('Error deleting file:', error);
     }
   };
 
@@ -182,6 +236,16 @@ export function ActivityManagement({ projectId, activities, userRole, userId }: 
                     })}
                   />
                 </div>
+                <div>
+                  <Label>File Attachments (Optional)</Label>
+                  <FileUpload
+                    activityId="" // Will be set after activity creation
+                    existingFiles={pendingFiles}
+                    onFilesChange={setPendingFiles}
+                    maxFiles={10}
+                    disabled={isSubmitting}
+                  />
+                </div>
                 <div className="flex justify-end space-x-2">
                   <Button type="button" variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
                     Cancel
@@ -248,6 +312,23 @@ export function ActivityManagement({ projectId, activities, userRole, userId }: 
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-muted-foreground mb-4">{activity.description}</p>
+                
+                {/* File Attachments */}
+                {(activity.fileAttachments && activity.fileAttachments.length > 0) && (
+                  <div className="mb-4">
+                    <h4 className="text-sm font-medium text-gray-700 mb-2 flex items-center">
+                      <Paperclip className="h-4 w-4 mr-1" />
+                      Attachments ({activity.fileAttachments.length})
+                    </h4>
+                    <FileUpload
+                      activityId={activity.id}
+                      existingFiles={activity.fileAttachments}
+                      onFileDelete={handleFileDelete}
+                      maxFiles={10}
+                      disabled={!canEditActivity(activity)}
+                    />
+                  </div>
+                )}
                 
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-4">

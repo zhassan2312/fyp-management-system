@@ -75,6 +75,7 @@ model User {
     createdActivities      Activity[]    @relation("ActivityCreator")
     comments               Comment[]
     notifications          Notification[]
+    uploadedFiles          FileAttachment[] @relation("FileUploader")
     
     createdAt              DateTime      @default(now())
     updatedAt              DateTime      @updatedAt
@@ -164,7 +165,7 @@ model Activity {
     creatorId   String
     creator     User           @relation("ActivityCreator", fields: [creatorId], references: [id])
     deadline    DateTime?
-    attachments String[]       // URLs to stored files
+    attachments String[]       // URLs to stored files (legacy)
     
     // Activity type and permissions
     type        String         @default("PROGRESS_UPDATE") // "PROGRESS_UPDATE" or "GRADED_ASSIGNMENT"
@@ -176,6 +177,7 @@ model Activity {
     
     // Child relations
     comments    Comment[]
+    fileAttachments FileAttachment[]
     
     createdAt   DateTime       @default(now())
     updatedAt   DateTime       @updatedAt
@@ -183,6 +185,31 @@ model Activity {
     @@index([projectId])
     @@index([status])
     @@index([type])
+}
+
+model FileAttachment {
+    id          String   @id @default(cuid())
+    activityId  String
+    activity    Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+    
+    // File metadata
+    fileName    String
+    originalName String
+    fileUrl     String
+    fileSize    Int      // File size in bytes
+    mimeType    String   // File MIME type
+    fileType    String   // Categorized type: "document", "image", "code", "other"
+    
+    // Upload metadata
+    uploadedById String
+    uploadedBy   User    @relation("FileUploader", fields: [uploadedById], references: [id])
+    uploadKey    String  // UploadThing key for deletion
+    
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+    
+    @@index([activityId])
+    @@index([uploadedById])
 }
 
 model Comment {
