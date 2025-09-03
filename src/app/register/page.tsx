@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
@@ -24,29 +25,73 @@ export default function RegisterPage() {
     lastName: "",
     regNumber: "",
     department: "",
+    role: "STUDENT" as "STUDENT" | "TEACHER",
   });
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setMessage(null);
+    setFieldErrors({});
 
+    // Client-side password confirmation check
     if (formData.password !== formData.confirmPassword) {
-      setMessage({ type: "error", text: "Passwords do not match" });
+      setFieldErrors({ confirmPassword: "Passwords do not match" });
       setIsLoading(false);
       return;
     }
 
     try {
-      // TODO: Implement registration API call
-      setMessage({ 
-        type: "success", 
-        text: "Registration successful! Please wait for admin approval before logging in." 
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData),
       });
+
+      const data = await response.json();
+
+      if (data.success) {
+        setMessage({ 
+          type: "success", 
+          text: data.message || "Registration successful! Please wait for admin approval before logging in." 
+        });
+        // Reset form on success
+        setFormData({
+          email: "",
+          password: "",
+          confirmPassword: "",
+          firstName: "",
+          lastName: "",
+          regNumber: "",
+          department: "",
+          role: "STUDENT",
+        });
+      } else {
+        // Handle validation errors
+        if (data.errors && Array.isArray(data.errors)) {
+          const errors: Record<string, string> = {};
+          data.errors.forEach((error: { field: string; message: string }) => {
+            errors[error.field] = error.message;
+          });
+          setFieldErrors(errors);
+        }
+        
+        setMessage({ 
+          type: "error", 
+          text: data.message || "Registration failed. Please check the form for errors." 
+        });
+      }
     } catch (error) {
-      setMessage({ type: "error", text: "Registration failed. Please try again." });
+      console.error("Registration error:", error);
+      setMessage({ 
+        type: "error", 
+        text: "Network error. Please check your connection and try again." 
+      });
     } finally {
       setIsLoading(false);
     }
@@ -103,7 +148,11 @@ export default function RegisterPage() {
                     onChange={handleInputChange}
                     required
                     disabled={isLoading}
+                    className={fieldErrors.firstName ? "border-red-500" : ""}
                   />
+                  {fieldErrors.firstName && (
+                    <p className="text-sm text-red-600">{fieldErrors.firstName}</p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="lastName">Last Name</Label>
@@ -116,7 +165,11 @@ export default function RegisterPage() {
                     onChange={handleInputChange}
                     required
                     disabled={isLoading}
+                    className={fieldErrors.lastName ? "border-red-500" : ""}
                   />
+                  {fieldErrors.lastName && (
+                    <p className="text-sm text-red-600">{fieldErrors.lastName}</p>
+                  )}
                 </div>
               </div>
               
@@ -131,7 +184,11 @@ export default function RegisterPage() {
                   onChange={handleInputChange}
                   required
                   disabled={isLoading}
+                  className={fieldErrors.email ? "border-red-500" : ""}
                 />
+                {fieldErrors.email && (
+                  <p className="text-sm text-red-600">{fieldErrors.email}</p>
+                )}
               </div>
               
               <div className="space-y-2">
@@ -145,7 +202,11 @@ export default function RegisterPage() {
                   onChange={handleInputChange}
                   required
                   disabled={isLoading}
+                  className={fieldErrors.regNumber ? "border-red-500" : ""}
                 />
+                {fieldErrors.regNumber && (
+                  <p className="text-sm text-red-600">{fieldErrors.regNumber}</p>
+                )}
               </div>
               
               <div className="space-y-2">
@@ -159,7 +220,31 @@ export default function RegisterPage() {
                   onChange={handleInputChange}
                   required
                   disabled={isLoading}
+                  className={fieldErrors.department ? "border-red-500" : ""}
                 />
+                {fieldErrors.department && (
+                  <p className="text-sm text-red-600">{fieldErrors.department}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="role">Role</Label>
+                <Select 
+                  value={formData.role} 
+                  onValueChange={(value) => setFormData(prev => ({ ...prev, role: value as "STUDENT" | "TEACHER" }))}
+                  disabled={isLoading}
+                >
+                  <SelectTrigger className={fieldErrors.role ? "border-red-500" : ""}>
+                    <SelectValue placeholder="Select your role" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="STUDENT">Student</SelectItem>
+                    <SelectItem value="TEACHER">Teacher</SelectItem>
+                  </SelectContent>
+                </Select>
+                {fieldErrors.role && (
+                  <p className="text-sm text-red-600">{fieldErrors.role}</p>
+                )}
               </div>
               
               <div className="space-y-2">
@@ -173,7 +258,14 @@ export default function RegisterPage() {
                   onChange={handleInputChange}
                   required
                   disabled={isLoading}
+                  className={fieldErrors.password ? "border-red-500" : ""}
                 />
+                {fieldErrors.password && (
+                  <p className="text-sm text-red-600">{fieldErrors.password}</p>
+                )}
+                <p className="text-xs text-gray-600">
+                  Password must be at least 8 characters with uppercase, lowercase, and number
+                </p>
               </div>
               
               <div className="space-y-2">
@@ -187,7 +279,11 @@ export default function RegisterPage() {
                   onChange={handleInputChange}
                   required
                   disabled={isLoading}
+                  className={fieldErrors.confirmPassword ? "border-red-500" : ""}
                 />
+                {fieldErrors.confirmPassword && (
+                  <p className="text-sm text-red-600">{fieldErrors.confirmPassword}</p>
+                )}
               </div>
             </CardContent>
             
