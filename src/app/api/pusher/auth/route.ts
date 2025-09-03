@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { type NextRequest } from "next/server";
 import { auth } from "@/server/auth";
 import { pusherServer, isPusherConfiguredServer } from "@/lib/pusher";
 

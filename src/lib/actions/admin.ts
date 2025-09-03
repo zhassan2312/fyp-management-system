@@ -85,7 +85,7 @@ export async function toggleUserActivation(userId: string) {
 export async function updateUserRole(userId: string, newRole: "STUDENT" | "TEACHER" | "ADMIN") {
   const session = await auth();
   
-  if (!session || !session.user.isSuperAdmin) {
+  if (!session?.user.isSuperAdmin) {
     throw new Error("Only super admins can change user roles");
   }
 
@@ -254,7 +254,7 @@ export async function updateProjectGrades(
 export async function deleteProject(projectId: string) {
   const session = await auth();
   
-  if (!session || !session.user.isSuperAdmin) {
+  if (!session?.user.isSuperAdmin) {
     throw new Error("Only super admins can delete projects");
   }
 

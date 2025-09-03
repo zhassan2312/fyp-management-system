@@ -422,21 +422,11 @@ export function AdminProjectDetailClient({ project, currentUser }: AdminProjectD
         </TabsContent>
 
         <TabsContent value="manage-activities" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Create & Manage Activities</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground">Activity management coming soon...</p>
-              {/* 
-              <AdminActivityManagement 
-                project={project}
-                activities={project.activities || []}
-                currentUser={currentUser}
-              />
-              */}
-            </CardContent>
-          </Card>
+          <AdminActivityManagement 
+            project={project}
+            activities={project.activities || []}
+            currentUser={currentUser}
+          />
         </TabsContent>
       </Tabs>
     </div>

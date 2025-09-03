@@ -30,7 +30,7 @@ export default auth((req: NextRequest & { auth: any }) => {
   }
 
   // Handle unauthenticated users
-  if (!session || !session.user) {
+  if (!session?.user) {
     // Redirect to login if trying to access protected routes
     if (!isPublicRoute && !isApiRoute) {
       const loginUrl = new URL("/login", req.url);

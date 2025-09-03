@@ -8,7 +8,7 @@ export const ourFileRouter = {
     .middleware(async ({ req }) => {
       const session = await auth();
       
-      if (!session || !session.user) {
+      if (!session?.user) {
         throw new Error("Unauthorized");
       }
 

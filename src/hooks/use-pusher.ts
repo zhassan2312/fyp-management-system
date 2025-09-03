@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useSession } from "next-auth/react";
-import PusherJS, { Channel } from "pusher-js";
+import PusherJS, { type Channel } from "pusher-js";
 import { pusherConfig, isPusherConfigured } from "@/lib/pusher-client";
 
 export function usePusher() {
