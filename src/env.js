@@ -32,6 +32,9 @@ export const env = createEnv({
     UPLOADTHING_TOKEN: z.string().optional(),
     UPLOADTHING_SECRET: z.string().optional(),
     UPLOADTHING_APP_ID: z.string().optional(),
+    RESEND_API_KEY: z.string().optional(),
+    FROM_EMAIL: z.string().email().default("noreply@fypmanagement.com"),
+    ADMIN_EMAIL: z.string().email().default("admin@fypmanagement.com"),
   },
 
   /**
@@ -65,6 +68,9 @@ export const env = createEnv({
     UPLOADTHING_TOKEN: process.env.UPLOADTHING_TOKEN,
     UPLOADTHING_SECRET: process.env.UPLOADTHING_SECRET,
     UPLOADTHING_APP_ID: process.env.UPLOADTHING_APP_ID,
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
+    FROM_EMAIL: process.env.FROM_EMAIL,
+    ADMIN_EMAIL: process.env.ADMIN_EMAIL,
     NEXT_PUBLIC_PUSHER_KEY: process.env.NEXT_PUBLIC_PUSHER_KEY,
     NEXT_PUBLIC_PUSHER_CLUSTER: process.env.NEXT_PUBLIC_PUSHER_CLUSTER,
   },

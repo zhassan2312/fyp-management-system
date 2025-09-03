@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import bcrypt from "bcryptjs";
+import bcryptjs from "bcryptjs";
 import { db } from "@/server/db";
 import { createNotification } from "@/lib/actions/notifications";
+import { sendWelcomeVerificationEmail, sendAdminNewRegistrationEmail, defaultEmailPreferences } from "@/lib/email";
+import crypto from "crypto";
 
 // Comprehensive Zod validation schema for registration
 const registerSchema = z.object({
@@ -182,22 +184,26 @@ export async function POST(request: NextRequest) {
 
     // Hash password with salt rounds
     const saltRounds = 12;
-    const hashedPassword = await bcrypt.hash(validatedData.password, saltRounds);
+    const hashedPassword = await bcryptjs.hash(validatedData.password, saltRounds);
 
     // Create user and profile in a transaction
+    // Generate email verification token
+    const verificationToken = crypto.randomBytes(32).toString('hex');
+    const verificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+
     const result = await db.$transaction(async (tx) => {
-      // Create user with isActive: false pending admin approval
+      // Create user with isActive: false pending email verification
       const newUser = await tx.user.create({
         data: {
           email: validatedData.email,
           password: hashedPassword,
           role: validatedData.role,
-          isActive: false, // Requires admin approval
-          emailVerified: null, // Email verification can be implemented later
+          isActive: false, // Requires email verification and admin approval
+          emailVerified: null,
         },
       });
 
-      // Create associated profile
+      // Create associated profile with email verification fields and preferences
       const newProfile = await tx.profile.create({
         data: {
           userId: newUser.id,
@@ -205,6 +211,10 @@ export async function POST(request: NextRequest) {
           lastName: validatedData.lastName,
           regNumber: validatedData.regNumber,
           department: validatedData.department,
+          emailVerified: false,
+          emailVerificationToken: verificationToken,
+          emailVerificationExpires: verificationExpires,
+          emailPreferences: defaultEmailPreferences as any, // JSON field
         },
       });
 
@@ -219,6 +229,40 @@ export async function POST(request: NextRequest) {
       lastName: result.profile.lastName,
       role: result.user.role,
     });
+
+    // Send welcome verification email (async, non-blocking)
+    try {
+      await sendWelcomeVerificationEmail(
+        result.user.email,
+        result.profile.firstName,
+        verificationToken,
+        {
+          role: result.user.role,
+          regNumber: result.profile.regNumber || undefined,
+        }
+      );
+      console.log(`📧 Welcome verification email sent to: ${result.user.email}`);
+    } catch (emailError) {
+      console.error(`❌ Failed to send welcome email to ${result.user.email}:`, emailError);
+      // Don't fail registration if email sending fails
+    }
+
+    // Send admin notification email (async, non-blocking)
+    try {
+      await sendAdminNewRegistrationEmail({
+        firstName: result.profile.firstName,
+        lastName: result.profile.lastName,
+        email: result.user.email,
+        role: result.user.role,
+        regNumber: result.profile.regNumber || undefined,
+        department: result.profile.department || undefined,
+        registrationDate: result.user.createdAt,
+      });
+      console.log(`📧 Admin notification email sent for: ${result.user.email}`);
+    } catch (emailError) {
+      console.error(`❌ Failed to send admin notification email:`, emailError);
+      // Don't fail registration if email sending fails
+    }
 
     // Log successful registration
     console.log(`✅ New user registered: ${result.user.email} (${result.user.role})`);

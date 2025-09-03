@@ -93,6 +93,14 @@ model Profile {
     phone       String?
     address     String?
     
+    // Email preferences
+    emailPreferences Json? // Store EmailPreferences as JSON
+    emailVerified    Boolean @default(false)
+    emailVerificationToken String?
+    emailVerificationExpires DateTime?
+    passwordResetToken String?
+    passwordResetExpires DateTime?
+    
     createdAt   DateTime @default(now())
     updatedAt   DateTime @updatedAt
 }
