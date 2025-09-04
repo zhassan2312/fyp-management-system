@@ -232,7 +232,7 @@ export default async function StudentDashboard() {
                 </CardHeader>
                 <CardContent>
                   <Button asChild className="w-full">
-                    <Link href="/dashboard/student/project/new">
+                    <Link href="/dashboard/student/project/create">
                       Create Project
                     </Link>
                   </Button>
