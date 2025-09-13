@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TeamManagement } from "@/components/team-management";
 import { ActivityManagement } from "@/components/project/activity-management";
 import { GradeViewer } from "@/components/student/grade-viewer";
+import { ProjectReportExport } from "@/components/project/project-report-export";
 import { ArrowLeft, Calendar, User, Users, FileText, Target, Award } from "lucide-react";
 import { format } from "date-fns";
 
@@ -129,6 +130,11 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                 <p className="text-gray-600 mt-2">Project Details and Management</p>
               </div>
               <div className="flex items-center space-x-4">
+                <ProjectReportExport 
+                  projectId={project.id} 
+                  projectTitle={project.title}
+                  variant="minimal"
+                />
                 <Button asChild>
                   <Link href={`/dashboard/student/project/${project.id}/activities`}>
                     <FileText className="h-4 w-4 mr-2" />

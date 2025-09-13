@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AdminActivityManagement } from "@/components/admin/activity-management";
+import { ProjectReportExport } from "@/components/project/project-report-export";
 import { formatDistanceToNow } from "date-fns";
 import { User, Calendar, Users, Activity } from "lucide-react";
 
@@ -159,9 +160,16 @@ export function AdminProjectDetailClient({ project, currentUser }: AdminProjectD
           <h1 className="text-3xl font-bold">{project.title}</h1>
           <p className="text-muted-foreground mt-1">Project ID: {project.id}</p>
         </div>
-        <Badge className={getStatusColor(project.status)}>
-          {project.status.replace(/_/g, " ")}
-        </Badge>
+        <div className="flex items-center gap-3">
+          <ProjectReportExport 
+            projectId={project.id} 
+            projectTitle={project.title}
+            variant="button"
+          />
+          <Badge className={getStatusColor(project.status)}>
+            {project.status.replace(/_/g, " ")}
+          </Badge>
+        </div>
       </div>
 
       {/* Project Overview Cards */}

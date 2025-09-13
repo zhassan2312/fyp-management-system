@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ActivityManagement } from "@/components/project/activity-management";
 import { CommentSection } from "@/components/project/comment-section";
 import { GradingManagement } from "@/components/project/grading-management";
+import { ProjectReportExport } from "@/components/project/project-report-export";
 import { CalendarIcon, Users, Clock, FileText, Target, Award } from "lucide-react";
 import { format } from "date-fns";
 
@@ -120,6 +121,11 @@ export default async function TeacherProjectDetails({ params }: TeacherProjectDe
             <p className="text-lg text-muted-foreground">Project Supervision Dashboard</p>
           </div>
           <div className="flex items-center space-x-4">
+            <ProjectReportExport 
+              projectId={project.id} 
+              projectTitle={project.title}
+              variant="minimal"
+            />
             <Button asChild>
               <Link href={`/dashboard/teacher/project/${project.id}/activities`}>
                 <FileText className="h-4 w-4 mr-2" />
