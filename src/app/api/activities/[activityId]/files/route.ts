@@ -25,9 +25,10 @@ const createFileAttachmentSchema = z.object({
 // GET /api/activities/[activityId]/files - Get all files for an activity
 export async function GET(
   request: NextRequest,
-  { params }: { params: { activityId: string } }
+  context: { params: Promise<{ activityId: string }> }
 ) {
   try {
+    const params = await context.params;
     const session = await auth();
     
     if (!session?.user) {
@@ -99,9 +100,10 @@ export async function GET(
 // POST /api/activities/[activityId]/files - Create file attachment records
 export async function POST(
   request: NextRequest,
-  { params }: { params: { activityId: string } }
+  context: { params: Promise<{ activityId: string }> }
 ) {
   try {
+    const params = await context.params;
     const session = await auth();
     
     if (!session?.user) {

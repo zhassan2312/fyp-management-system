@@ -26,9 +26,10 @@ const updateFileAttachmentSchema = z.object({
 // GET /api/files/[fileId] - Get file details
 export async function GET(
   request: NextRequest,
-  { params }: { params: { fileId: string } }
+  context: { params: Promise<{ fileId: string }> }
 ) {
   try {
+    const params = await context.params;
     const session = await auth();
     
     if (!session?.user) {
@@ -95,9 +96,10 @@ export async function GET(
 // DELETE /api/files/[fileId] - Delete file
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { fileId: string } }
+  context: { params: Promise<{ fileId: string }> }
 ) {
   try {
+    const params = await context.params;
     const session = await auth();
     
     if (!session?.user) {
@@ -171,9 +173,10 @@ export async function DELETE(
 // PATCH /api/files/[fileId] - Update file metadata
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { fileId: string } }
+  context: { params: Promise<{ fileId: string }> }
 ) {
   try {
+    const params = await context.params;
     const session = await auth();
     
     if (!session?.user) {

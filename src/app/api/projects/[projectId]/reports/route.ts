@@ -4,9 +4,10 @@ import { ProjectReportGenerator } from "@/lib/report-generator";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { projectId: string } }
+  context: { params: Promise<{ projectId: string }> }
 ) {
   try {
+    const params = await context.params;
     const session = await auth();
     
     if (!session?.user) {
