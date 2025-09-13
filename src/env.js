@@ -17,18 +17,10 @@ export const env = createEnv({
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
-    PUSHER_APP_ID: process.env.NODE_ENV === "production" 
-      ? z.string() 
-      : z.string().optional(),
-    PUSHER_KEY: process.env.NODE_ENV === "production" 
-      ? z.string() 
-      : z.string().optional(),
-    PUSHER_SECRET: process.env.NODE_ENV === "production" 
-      ? z.string() 
-      : z.string().optional(),
-    PUSHER_CLUSTER: process.env.NODE_ENV === "production" 
-      ? z.string() 
-      : z.string().optional(),
+    PUSHER_APP_ID: z.string().optional(),
+    PUSHER_KEY: z.string().optional(),
+    PUSHER_SECRET: z.string().optional(),
+    PUSHER_CLUSTER: z.string().optional(),
     UPLOADTHING_TOKEN: z.string().optional(),
     UPLOADTHING_SECRET: z.string().optional(),
     UPLOADTHING_APP_ID: z.string().optional(),
@@ -43,12 +35,8 @@ export const env = createEnv({
    * `NEXT_PUBLIC_`.
    */
   client: {
-    NEXT_PUBLIC_PUSHER_KEY: process.env.NODE_ENV === "production" 
-      ? z.string() 
-      : z.string().optional(),
-    NEXT_PUBLIC_PUSHER_CLUSTER: process.env.NODE_ENV === "production" 
-      ? z.string() 
-      : z.string().optional(),
+    NEXT_PUBLIC_PUSHER_KEY: z.string().optional(),
+    NEXT_PUBLIC_PUSHER_CLUSTER: z.string().optional(),
   },
 
   /**
