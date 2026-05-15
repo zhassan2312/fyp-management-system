@@ -72,11 +72,6 @@ export const authConfig = {
           return null;
         }
 
-        // Check if user is active
-        if (!user.isActive) {
-          throw new Error("Account is not activated. Please contact an administrator.");
-        }
-
         // Verify password
         const passwordsMatch = await bcrypt.compare(password, user.password);
 
